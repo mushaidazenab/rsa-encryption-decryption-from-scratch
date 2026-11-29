@@ -22,6 +22,22 @@ int main()
 
     cout << "large mul_mod test passed" << endl;
 
+    // B1
+    cout << endl
+         << "mod_exp tests:" << endl;
+
+    assert(mod_exp(3, 644, 645) == 36);
+    cout << "mod_exp(3,644,645) passed" << endl;
+
+    assert(mod_exp(1819, 13, 2537) == 2081);
+    cout << "mod_exp(1819,13,2537) passed" << endl;
+
+    assert(mod_exp(5, 0, 7) == 1);
+    cout << "mod_exp(5,0,7) passed" << endl;
+
+    assert(mod_exp(2, 1000000000ULL, 1000000007ULL) == 140625001ULL);
+    cout << "large mod_exp test passed" << endl;
+
     // B2
     cout << endl
          << "gcd tests:" << endl;
@@ -34,6 +50,19 @@ int main()
 
     assert(gcd(17, 0) == 17);
     cout << "gcd(17,0) passed" << endl;
+
+    // B3
+    cout << endl
+         << "extended_gcd tests:" << endl;
+
+    long long s = 0, t = 0;
+    long long g = extended_gcd(252, 198, s, t);
+    assert(g == 18 && s == 4 && t == -5);
+    cout << "extended_gcd(252,198) passed" << endl;
+
+    g = extended_gcd(4620, 101, s, t);
+    assert(g == 1 && s == -35 && t == 1601);
+    cout << "extended_gcd(4620,101) passed" << endl;
 
     // B4
     cout << endl
@@ -61,6 +90,16 @@ int main()
 
     assert(threw);
     cout << "mod_inverse(2,6) passed" << endl;
+
+    // B5
+    cout << endl
+         << "is_prime tests:" << endl;
+
+    assert(is_prime(2) && is_prime(2539) && is_prime(1000003));
+    cout << "prime is_prime tests passed" << endl;
+
+    assert(!is_prime(0) && !is_prime(1) && !is_prime(2537) && !is_prime(561));
+    cout << "composite/edge is_prime tests passed" << endl;
 
     // B6
     cout << endl
@@ -115,6 +154,46 @@ int main()
     assert(threw);
     cout << "generate_keys(43,59,2) passed" << endl;
 
+    // B7
+    cout << endl
+         << "encrypt and decrypt tests:" << endl;
+
+    assert(encrypt(1819, 2537, 13) == 2081);
+    cout << "encrypt(1819,2537,13) passed" << endl;
+
+    assert(encrypt(1415, 2537, 13) == 2182);
+    cout << "encrypt(1415,2537,13) passed" << endl;
+
+    assert(decrypt(981, 2537, 937) == 704);
+    cout << "decrypt(981,2537,937) passed" << endl;
+
+    assert(decrypt(461, 2537, 937) == 1115);
+    cout << "decrypt(461,2537,937) passed" << endl;
+
+    threw = false;
+    try
+    {
+        encrypt(2537, 2537, 13);
+    }
+    catch (const invalid_argument &)
+    {
+        threw = true;
+    }
+    assert(threw);
+    cout << "encrypt out-of-range exception test passed" << endl;
+
+    threw = false;
+    try
+    {
+        decrypt(2537, 2537, 937);
+    }
+    catch (const invalid_argument &)
+    {
+        threw = true;
+    }
+    assert(threw);
+    cout << "decrypt out-of-range exception test passed" << endl;
+
     // B8
     cout << endl
          << "block_size tests:" << endl;
@@ -164,7 +243,7 @@ int main()
     cout << "block_size exception test passed" << endl;
 
     cout << endl
-         << "all tests passed" << endl;
+         << "All tests passed" << endl;
 
     return 0;
 }

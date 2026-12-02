@@ -17,7 +17,7 @@ int main()
             generate_keys(p, q, e, n, d);
             break;
         }
-        catch (const invalid_argument &ex)
+        catch (const invalid_argument& ex)
         {
             cout << "Error: " << ex.what() << endl;
         }
@@ -25,11 +25,12 @@ int main()
     cout << "Public key: n = " << n << ", e = " << e << endl;
     cout << "Private key: d = " << d << endl;
     cout << "Block size: " << block_size(n) << " letters" << endl;
-
+     
     string line;
     getline(cin, line);
     cout << "Message: ";
     getline(cin, line);
+   
 
     string cleaned;
     for (char c : line)
@@ -37,11 +38,17 @@ int main()
             cleaned += (char)toupper((unsigned char)c);
     cout << "Cleaned: " << cleaned << endl;
 
+    if (cleaned.empty())
+    {
+        cout << "No letters found in message. Use A-Z only." << endl;
+        return 1;
+    }
+
     int k = block_size(n);
     while (cleaned.size() % k != 0)
         cleaned += 'X';
     cout << "Plaintext blocks:";
-    for (size_t i = 0; i < cleaned.size(); i += k)
+    for (int i = 0; i < cleaned.size(); i += k)
     {
         uint64 M = 0;
         for (int j = 0; j < k; j++)

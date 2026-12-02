@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RSA Cryptosystem Lab</title>
+<style>
+:root{--bg:#0a0e16;--card:#111827;--line:#1e2a40;--t:#d7e3f7;--m:#7f8ea8;--a:#34e0b0;--b:#6ea8ff;--bad:#ff5d73;--w:#ffc857}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 system-ui,sans-serif}
+.mono,input,textarea,td,th,.num{font-family:ui-monospace,Consolas,monospace}
+header{position:sticky;top:0;z-index:5;background:#0a0e16ee;backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:10px 16px}
+h1{font-size:18px;margin:0 0 8px;color:var(--a)}h2{font-size:15px;margin:0 0 10px;color:var(--b)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+button,select{background:#18233a;color:var(--t);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;transition:.15s}
+button:hover{border-color:var(--a);transform:translateY(-1px)}button.on{background:var(--a);color:#04130d;border-color:var(--a)}
+button.pre{border-color:var(--b)}
+main{max-width:1100px;margin:0 auto;padding:16px}.tab{display:none;animation:f .3s}.tab.show{display:block}
+@keyframes f{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+label{display:block;color:var(--m);font-size:12px;margin-bottom:3px}
+input,textarea{width:100%;background:#0b1220;color:var(--t);border:1px solid var(--line);border-radius:8px;padding:8px}
+input:focus,textarea:focus{outline:none;border-color:var(--a)}
+.kv{background:#0b1220;border:1px solid var(--line);border-radius:8px;padding:8px 10px}.kv b{display:block;font-size:12px;color:var(--m);font-weight:400}
+.num{word-break:break-all;color:var(--a);font-size:16px}
+.err{display:none;background:#3a1420;border:1px solid var(--bad);color:#ffb3bf;border-radius:8px;padding:8px 12px;margin:8px 0}.err.show{display:block}
+.ok{color:var(--a)}.bad{color:var(--bad)}.mut{color:var(--m)}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;white-space:nowrap}th{color:var(--m)}
+.sc{overflow-x:auto}
+.pad{background:var(--w);color:#111;border-radius:4px;padding:0 4px;font-weight:700}
+.chip{display:inline-block;background:#0b1220;border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin:2px;font-family:ui-monospace,monospace}
+.blk{font-family:ui-monospace,monospace;margin:3px}
+.gauge{height:14px;background:#0b1220;border:1px solid var(--line);border-radius:7px;overflow:hidden;margin:8px 0}.gauge i{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--b));transition:width .4s}
+.dg{display:inline-block;font-family:ui-monospace,monospace;font-size:18px;padding:2px 5px;margin:1px;border:1px solid var(--line);border-radius:5px;cursor:pointer}.dg.ch{background:#3a1420;border-color:var(--bad);color:#ffb3bf}.dg.sm{cursor:default}
+.gap{display:inline-block;width:10px}
+.cell{display:inline-block;width:50px;text-align:center;font:12px ui-monospace,monospace;border:1px solid var(--line);border-radius:5px;margin:2px;padding:2px 0}.cell.hl{background:var(--a);color:#04130d}.cell.co{border-color:var(--w)}
+canvas{width:100%;height:260px;display:block}
+.pipe{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.pipe .card{margin:0}
+.meter{height:22px;background:#0b1220;border-radius:11px;overflow:hidden;border:1px solid var(--line)}.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--w),var(--bad));transition:width .4s}
+</style></head><body>
+<header>
+<h1>RSA Cryptosystem Lab &amp; Visualizer</h1>
+<div class="bar"><span class="mut">Load Preset:</span>
+<button class="pre" onclick="preset(1)">1 · Spec Demo (43,59,13)</button>
+<button class="pre" onclick="preset(2)">2 · Hand Comp A6 (61,53,17)</button>
+<button class="pre" onclick="preset(3)">3 · Toy Key B10</button></div>
+<div class="bar" id="nav"></div>
+</header>
+<main>
+<!-- TAB 1 -->
+<section class="tab" id="t0">
+<div class="card"><h2>Key Studio — generate_keys / block_size</h2>
+<div class="grid"><div><label>p</label><input id="p" oninput="update()"></div><div><label>q</label><input id="q" oninput="update()"></div><div><label>e</label><input id="e" oninput="update()"></div></div>
+<div class="bar" style="margin-top:10px"><button onclick="randKeys()">Generate Random Primes</button>
+<select id="rd"><option value="2">2-digit</option><option value="4" selected>4-digit</option><option value="6">6-digit</option></select>
+<span class="mut">picks p ≠ q and a valid e</span></div>
+<div class="err" id="e1"></div>
+<div class="grid" style="margin-top:10px">
+<div class="kv"><b>n = p·q</b><span class="num" id="on">—</span></div>
+<div class="kv"><b>φ(n) = (p−1)(q−1)</b><span class="num" id="ophi">—</span></div>
+<div class="kv"><b>d = e⁻¹ mod φ</b><span class="num" id="od">—</span></div>
+<div class="kv"><b>block_size(n) = k</b><span class="num" id="ok">—</span></div></div>
+<h2 style="margin-top:14px">Capacity gauge</h2><div id="gauge"></div></div>
+<div class="card"><h2>Extended Euclidean Algorithm (Rosen back-substitution)</h2><div id="ee" class="sc"></div></div>
+</section>
+<!-- TAB 2 -->
+<section class="tab" id="t1">
+<div class="card"><h2>Encryption pipeline</h2>
+<label>Message</label><textarea id="msg" rows="2" oninput="renderPipe()"></textarea>
+<div class="err" id="e2"></div><div id="pipe" style="margin-top:10px"></div></div>
+<div class="card"><h2>Block inspector — Rosen Algorithm 5 (fast modular exponentiation)</h2><div id="insp" class="sc mut">Click any ciphertext / decrypted block to trace it.</div></div>
+<div class="card"><h2>Numeric block tester (Part A6)</h2>
+<div class="bar"><input id="numM" style="max-width:200px" value="65" oninput="renderNum()"><button onclick="$('numM').value=65;renderNum()">M = 65</button><button onclick="$('numM').value=61;renderNum()">M = 61 (multiple of p)</button></div>
+<div id="num"></div></div>
+<div class="card"><h2>Decrypt ciphertext</h2>
+<div class="grid"><div><label>Space-separated blocks</label><textarea id="dc" rows="2" oninput="runDec()"></textarea></div>
+<div><label>Private key d (editable — try a wrong one)</label><input id="dd" oninput="runDec()">
+<div class="bar" style="margin-top:6px"><button onclick="loadDec()">Load current cipher &amp; d</button><button onclick="wrongD()">Use wrong d (d+1)</button></div></div></div>
+<div class="err" id="e3"></div><div id="dout" class="sc"></div></div>
+</section>
+<!-- TAB 3 -->
+<section class="tab" id="t2">
+<div class="card"><h2>Avalanche effect meter</h2>
+<div class="grid"><div><label>Plaintext A</label><input id="a1" value="STOP" oninput="renderAval()"></div><div><label>Plaintext B (change one letter)</label><input id="a2" value="STOQ" oninput="renderAval()"></div></div>
+<div class="err" id="e4"></div><div id="aval" style="margin-top:10px"></div></div>
+<div class="card"><h2>Ciphertext tamper simulator (man-in-the-middle)</h2>
+<label>Message sent by Alice</label><input id="tmsg" value="STOP" oninput="renderTamper()">
+<p class="mut">Click any digit of the intercepted ciphertext to bump it (+1 mod 10).</p>
+<div class="err" id="e5"></div><div id="tam"></div></div>
+<div class="card"><h2>Broken exponent demo: n = 55, e = 2</h2>
+<p class="mut">p=5, q=11, φ=40, gcd(2,40)=2≠1 → no inverse exists, and M² mod 55 is not injective.</p>
+<div class="bar"><input id="bm" value="6" style="max-width:120px" oninput="renderBroken()">
+<span class="mut">try:</span><span id="bq"></span></div><div id="brk"></div></div>
+</section>
+<!-- TAB 4 -->
+<section class="tab" id="t3">
+<div class="card"><h2>Live key-cracker — break_key</h2>
+<div class="grid"><div><label>n</label><input id="cn" value="1000036000099"></div><div><label>e</label><input id="ce" value="65537"></div></div>
+<label style="margin-top:8px">Ciphertext blocks</label><textarea id="cc" rows="2">0614157364221 0502078796304 0031583460315</textarea>
+<div class="bar" style="margin-top:8px"><button class="on" onclick="crack()">Run trial division</button><button onclick="crackRun++;">Stop</button></div>
+<div class="err" id="e6"></div>
+<div class="gauge"><i id="cbar" style="width:0"></i></div>
+<div class="grid">
+<div class="kv"><b>iterations</b><span class="num" id="cit">0</span></div><div class="kv"><b>elapsed (ms)</b><span class="num" id="cms">0</span></div>
+<div class="kv"><b>p</b><span class="num" id="cp">—</span></div><div class="kv"><b>q</b><span class="num" id="cq">—</span></div>
+<div class="kv"><b>φ(n)</b><span class="num" id="cphi">—</span></div><div class="kv"><b>d</b><span class="num" id="cd">—</span></div></div>
+<div class="kv" style="margin-top:10px"><b>recovered plaintext</b><span class="num" id="cpt">—</span></div></div>
+<div class="card"><h2>Key strength scaling (trial division up to √n)</h2><canvas id="chart"></canvas>
+<p class="mut mono" style="font-size:12px">At 10⁹ divisions/s: 20-bit ≈ 1 µs · 40-bit ≈ 1 ms · 64-bit ≈ 4.3 s · 2048-bit ≈ 10²⁹⁹ s (universe ≈ 4×10¹⁷ s). Real attacks use faster algorithms (e.g. GNFS), but 2048-bit is still infeasible.</p></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id),U64=(1n<<64n)-1n,LIM=10n**12n;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const parseBig=s=>/^\s*\d+\s*$/.test(s)?BigInt(s.trim()):null;
+const gcd=(a,b)=>{while(b){[a,b]=[b,a%b]}return a};
+function modExp(b,e,m){let x=1n,p=b%m;while(e>0n){if(e&1n)x=x*p%m;p=p*p%m;e>>=1n}return x}
+function modInv(e,m){let[r0,r1,t0,t1]=[m,e,0n,1n];while(r1){const q=r0/r1;[r0,r1]=[r1,r0-q*r1];[t0,t1]=[t1,t0-q*t1]}return((t0%m)+m)%m}
+function isPrime(n){if(n<2n)return false;const x=Number(n);for(let d=2;d*d<=x;d++)if(x%d===0)return false;return true}
+function generateKeys(p,q,e){
+ if(!isPrime(p)||!isPrime(q))throw new Error("p or q is not prime");
+ if(p===q)throw new Error("p and q cannot be equal");
+ const phi=(p-1n)*(q-1n);
+ if(!(e>1n&&e<phi)||gcd(e,phi)!==1n)throw new Error("invalid e");
+ return{n:p*q,phi,d:modInv(e,phi)};
+}
+function blockSize(n){if(n<=25n)throw new Error("n is too small");let z=25n,k=1;while(k<9&&z*100n+25n<n){z=z*100n+25n;k++}return{k,z}}
+function encryptText(text,K){
+ const clean=text.replace(/[^A-Za-z]/g,'').toUpperCase();let padded=clean;
+ while(padded.length%K.k)padded+='X';
+ const w=String(K.n).length,groups=[];
+ for(let i=0;i<padded.length;i+=K.k){
+  const letters=padded.slice(i,i+K.k);let M=0n;
+  for(const ch of letters)M=M*100n+BigInt(ch.charCodeAt(0)-65);
+  if(M>=K.n)throw new Error("block value >= n");
+  const C=modExp(M,K.e,K.n);groups.push({letters,M,C,s:String(C).padStart(w,'0')});
+ }
+ return{clean,padded,pad:padded.length-clean.length,groups,cipher:groups.map(g=>g.s).join(' ')};
+}
+// Extracts k two-digit values right-to-left; any value > 25 (or leftover digits) => "wrong key"
+function decryptText(str,n,d,k){
+ const blocks=[];let text='',err=null;
+ for(const t of str.trim().split(/\s+/).filter(Boolean)){
+  if(!/^\d+$/.test(t))return{blocks,text,err:`invalid block "${t}"`};
+  const C=BigInt(t);
+  if(C>=n){blocks.push({t,C,M:null,l:'?'.repeat(k),bad:true});text+='?'.repeat(k);err=err||"out-of-range block (C ≥ n)";continue}
+  const M=modExp(C,d,n);let m=M,l='',bad=false;
+  for(let i=0;i<k;i++){const v=m%100n;m/=100n;if(v>25n){bad=true;l='?'+l}else l=String.fromCharCode(65+Number(v))+l}
+  if(m>0n)bad=true;
+  if(bad)err=err||"wrong key";
+  blocks.push({t,C,M,l,bad});text+=l;
+ }
+ return{blocks,text,err};
+}
+function eeData(e,phi){
+ const R=[phi,e],Q=[null];
+ while(R[R.length-1]!==1n){const i=R.length-1;Q[i]=R[i-1]/R[i];R.push(R[i-1]%R[i])}
+ const m=R.length-1,fwd=[];
+ for(let i=1;i<m;i++)fwd.push({i,a:R[i-1],q:Q[i],b:R[i],r:R[i+1]});
+ let a=m-2,x=1n,y=-Q[m-1];const back=[{a,x,y,sub:`R${a+1} = ${R[a]} − ${Q[m-1]}·${R[a+1]}`.replace(/R\d+ = .*/,`1 = ${R[a]} − ${Q[m-1]}·${R[a+1]}`),R0:R[a],R1:R[a+1]}];
+ while(a>0){const nx=y,ny=x-y*Q[a];x=nx;y=ny;a--;back.push({a,x,y,sub:`${R[a+1]} = ${R[a-1]} − ${Q[a]}·${R[a]}`,R0:R[a],R1:R[a+1]})}
+ return{fwd,back,s:x,t:y,d:((y%phi)+phi)%phi};
+}
+function trace(b,e,m){
+ const bits=e.toString(2).split('').reverse();let x=1n,p=b%m;const rows=[];
+ bits.forEach((a,i)=>{const used=p;if(a==='1')x=x*p%m;rows.push({i,a,p:used,x});p=p*p%m});
+ return{rows,res:x,bin:e.toString(2)};
+}
+function banner(id,msg){const el=$(id);el.className=msg?'err show':'err';el.textContent=msg?'⚠ '+msg:''}
+let K=null,ENC=null;
+/* ---------- Tab 1 ---------- */
+function update(){
+ const p=parseBig($('p').value),q=parseBig($('q').value),e=parseBig($('e').value);K=null;let err='';
+ try{
+  if(p===null||q===null||e===null)throw new Error("p, q, e must be non-negative integers");
+  if(p>U64||q>U64||e>U64)throw new Error("value exceeds uint64");
+  if(p>LIM||q>LIM)throw new Error("p, q limited to 10^12 in this lab (trial-division primality check)");
+  const g=generateKeys(p,q,e);
+  if(g.n>U64)throw new Error("n overflows uint64");
+  const b=blockSize(g.n);K={p,q,e,...g,k:b.k,z:b.z};
+ }catch(x){err=x.message}
+ banner('e1',err);renderKeys();renderPipe();runDec();renderAval();renderTamper();
+}
+function renderKeys(){
+ if(!K){['n','phi','d','k'].forEach(i=>$('o'+i).textContent='—');$('gauge').innerHTML='';$('ee').innerHTML='';return}
+ $('on').textContent=K.n;$('ophi').textContent=K.phi;$('od').textContent=K.d;$('ok').textContent=K.k;
+ const pct=Number(K.z*10000n/K.n)/100,nxt=K.z*100n+25n;
+ $('gauge').innerHTML=`<div class="mono">max block ${K.z} &lt; n = ${K.n} (${pct}% of n)</div><div class="gauge"><i style="width:${pct}%"></i></div><div class="mut mono">${K.k<9?`next size would need ${nxt} ≥ n ✓ so k stays ${K.k}`:'k capped at 9'}</div>`;
+ const E=eeData(K.e,K.phi);
+ $('ee').innerHTML=`<div class="mut">Forward division (φ(n) ÷ e):</div><table><tr><th>step</th><th>a = q·b + r</th></tr>${E.fwd.map(r=>`<tr><td>${r.i}</td><td>${r.a} = ${r.q}·${r.b} + ${r.r}</td></tr>`).join('')}</table>
+ <div class="mut" style="margin-top:10px">Back-substitution (x·R<sub>a</sub> + y·R<sub>a+1</sub> = 1):</div><table><tr><th>substitution</th><th>R<sub>a</sub></th><th>R<sub>a+1</sub></th><th>x</th><th>y</th><th>check</th></tr>
+ ${E.back.map(r=>`<tr><td>${r.sub}</td><td>${r.R0}</td><td>${r.R1}</td><td>${r.x}</td><td>${r.y}</td><td class="ok">${r.x*r.R0+r.y*r.R1}</td></tr>`).join('')}</table>
+ <p class="mono">s·φ(n) + t·e = (${E.s})·${K.phi} + (${E.t})·${K.e} = ${E.s*K.phi+E.t*K.e}<br>d = t mod φ(n) = <span class="ok">${E.d}</span> ${E.d===K.d?'✓':''}</p>`;
+}
+function randPrime(dg){const lo=10**(dg-1),hi=10**dg-1;for(;;){const c=lo+Math.floor(Math.random()*(hi-lo+1));if(isPrime(BigInt(c)))return BigInt(c)}}
+function randKeys(){
+ const dg=+$('rd').value;let p,q,phi;
+ do{p=randPrime(dg);q=randPrime(dg);phi=(p-1n)*(q-1n)}while(p===q);
+ let e=[65537n,257n,17n,5n,3n].find(c=>c<phi&&gcd(c,phi)===1n);
+ if(!e){e=3n;while(gcd(e,phi)!==1n)e+=2n}
+ $('p').value=p;$('q').value=q;$('e').value=e;update();
+}
+/* ---------- Tab 2 ---------- */
+function renderPipe(){
+ if(!K){$('pipe').innerHTML='<span class="mut">Fix the keys in Tab 1 first.</span>';ENC=null;return}
+ try{ENC=encryptText($('msg').value,K);banner('e2','')}catch(x){ENC=null;banner('e2',x.message);return}
+ const w=K.k,dec=decryptText(ENC.cipher,K.n,K.d,K.k).text,P=ENC.pad;
+ const padHTML=s=>esc(s.slice(0,s.length-P))+(P?s.slice(-P).split('').map(c=>`<span class="pad">${c}</span>`).join(''):'');
+ $('pipe').innerHTML=`<div class="pipe">
+ <div class="card"><h2>1 · Raw input</h2><div class="mono">${esc($('msg').value)||'<span class="mut">(empty)</span>'}</div></div>
+ <div class="card"><h2>2 · Cleaned &amp; X-padded (k=${w})</h2><div class="mono">${padHTML(ENC.padded)}</div><div class="mut">${P} pad letter(s)</div></div>
+ <div class="card"><h2>3 · Letters → digits</h2>${ENC.groups.map(g=>`<div>${g.letters.split('').map(c=>`<span class="chip">${c}=${String(c.charCodeAt(0)-65).padStart(2,'0')}</span>`).join('')}→ <b class="num">${String(g.M).padStart(2*w,'0')}</b></div>`).join('')}</div>
+ <div class="card"><h2>4 · C = M<sup>e</sup> mod n</h2>${ENC.groups.map((g,i)=>`<button class="blk" onclick="inspect('${g.M}','${K.e}','${K.n}','encrypt block ${i+1}')">${g.M} → <b>${g.s}</b></button>`).join('')}<div class="mut">cipher: <span class="mono">${ENC.cipher}</span></div></div>
+ <div class="card"><h2>5 · Decrypted</h2><div class="mono">${padHTML(dec)}</div></div></div>`;
+ renderNum();
+}
+function inspect(b,e,m,label){
+ const B=BigInt(b),E=BigInt(e),Mo=BigInt(m),T=trace(B,E,Mo);
+ $('insp').innerHTML=`<div class="mono">${label||''}: ${b}<sup>${e}</sup> mod ${m} &nbsp; e = ${T.bin}₂</div><table><tr><th>bit i</th><th>binary digit aᵢ</th><th>power (b^2^i mod m)</th><th>result x</th></tr>
+ ${T.rows.map(r=>`<tr><td>${r.i}</td><td>${r.a}</td><td>${r.p}</td><td>${r.x}</td></tr>`).join('')}</table><p class="mono ok">result = ${T.res}</p>`;
+ $('insp').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function renderNum(){
+ const o=$('num');if(!K){o.innerHTML='<span class="mut">Need valid keys.</span>';return}
+ const M=parseBig($('numM').value);
+ if(M===null||M>=K.n){o.innerHTML=`<span class="bad">M must be an integer with 0 ≤ M &lt; n = ${K.n}</span>`;return}
+ const C=modExp(M,K.e,K.n),B=modExp(C,K.d,K.n),g=gcd(M,K.n);
+ o.innerHTML=`<div class="mono">gcd(M, n) = ${g} ${g>1n?`<span class="pad">shares factor ${g===K.p?'p':g===K.q?'q':''}</span>`:''}<br>
+ C = ${M}<sup>${K.e}</sup> mod ${K.n} = <button class="blk" onclick="inspect('${M}','${K.e}','${K.n}','encrypt')">${C}</button><br>
+ M′ = ${C}<sup>${K.d}</sup> mod ${K.n} = <button class="blk" onclick="inspect('${C}','${K.d}','${K.n}','decrypt')">${B}</button> <span class="${B===M?'ok':'bad'}">${B===M?'✓ recovered M':'✗ mismatch'}</span></div>${g>1n?'<p class="mut">Even when M is a multiple of p, decryption still works: M^(ed) ≡ M mod p (both are 0) and mod q (Fermat), so CRT gives M.</p>':''}`;
+}
+function runDec(){
+ const o=$('dout');o.innerHTML='';banner('e3','');
+ if(!K||!$('dc').value.trim())return;
+ const d=parseBig($('dd').value);if(d===null){banner('e3','d must be a non-negative integer');return}
+ const R=decryptText($('dc').value,K.n,d,K.k);
+ banner('e3',R.err);
+ o.innerHTML=`<table><tr><th>block C</th><th>M = C^d mod n</th><th>letters</th></tr>${R.blocks.map(b=>`<tr style="cursor:pointer" onclick="inspect('${b.C}','${d}','${K.n}','decrypt')"><td>${b.t}</td><td>${b.M===null?'—':b.M}</td><td class="${b.bad?'bad':'ok'}">${b.l}</td></tr>`).join('')}</table>${R.err?'':`<p class="mono ok">${R.text}</p>`}`;
+}
+function loadDec(){if(!K||!ENC)return;$('dc').value=ENC.cipher;$('dd').value=K.d;runDec()}
+function wrongD(){if(!K)return;$('dc').value=$('dc').value||(ENC?ENC.cipher:'');$('dd').value=K.d+1n;runDec()}
+/* ---------- Tab 3 ---------- */
+function renderAval(){
+ const o=$('aval');banner('e4','');if(!K){o.innerHTML='<span class="mut">Need valid keys.</span>';return}
+ try{
+  const A=encryptText($('a1').value,K),B=encryptText($('a2').value,K),x=A.cipher.replace(/ /g,''),y=B.cipher.replace(/ /g,''),L=Math.max(x.length,y.length),w=String(K.n).length;
+  let ch=0,h1='',h2='';
+  for(let i=0;i<L;i++){const s=x[i]===y[i];if(!s)ch++;const g=i%w===0&&i?'<span class="gap"></span>':'';h1+=g+`<span class="dg sm ${s?'':'ch'}">${x[i]??'·'}</span>`;h2+=g+`<span class="dg sm ${s?'':'ch'}">${y[i]??'·'}</span>`}
+  const pct=L?(ch/L*100).toFixed(1):0;
+  o.innerHTML=`<div class="mono">A → ${A.clean||'∅'} : ${h1}</div><div class="mono">B → ${B.clean||'∅'} : ${h2}</div><div class="mono" style="margin:8px 0">${ch} of ${L} ciphertext digits changed = <b>${pct}%</b></div><div class="meter"><i style="width:${pct}%"></i></div>${A.clean===B.clean?'<p class="mut">Both clean to the same uppercase text (e.g. "STOp" ≡ "STOP"), so no change — try STOQ.</p>':''}`;
+ }catch(x){banner('e4',x.message)}
+}
+let T={o:'',cur:[]};
+function renderTamper(){
+ const o=$('tam');banner('e5','');if(!K){o.innerHTML='<span class="mut">Need valid keys.</span>';return}
+ let E;try{E=encryptText($('tmsg').value,K)}catch(x){banner('e5',x.message);return}
+ const orig=E.cipher.replace(/ /g,'');if(T.o!==orig)T={o:orig,cur:orig.split('')};
+ const w=String(K.n).length,cur=T.cur.join('');
+ const sent=(cur.match(new RegExp(`.{1,${w}}`,'g'))||[]).join(' ');
+ const R=decryptText(sent,K.n,K.d,K.k);
+ o.innerHTML=`<div>${T.cur.map((c,i)=>`${i&&i%w===0?'<span class="gap"></span>':''}<span class="dg ${c!==orig[i]?'ch':''}" onclick="bump(${i})">${c}</span>`).join('')}</div>
+ <p class="mono">original: ${E.cipher||'∅'}<br>received: ${sent||'∅'}</p>
+ <p class="mono">Bob decrypts to: <b class="${R.err?'bad':'ok'}">${esc(R.text)||'∅'}</b> (Alice sent ${E.padded||'∅'})</p>
+ ${R.err?`<div class="err show">⚠ ${R.err}: decoding failed — a letter pair &gt; 25 / out-of-range block</div>`:cur!==orig?'<div class="err show" style="border-color:var(--w);color:var(--w)">Decoded without error but the text is garbled — RSA gives no integrity.</div>':''}
+ <button onclick="T.cur=T.o.split('');renderTamper()">Reset</button>`;
+}
+function bump(i){T.cur[i]=String((+T.cur[i]+1)%10);renderTamper()}
+function renderBroken(){
+ const M=parseBig($('bm').value),img=m=>(m*m)%55n;let s='';
+ const map={};for(let m=0n;m<55n;m++)(map[img(m)]??=[]).push(m);
+ if(M!==null&&M<55n){const I=img(M);s+=`<p class="mono">${M}² mod 55 = <b class="ok">${I}</b> · preimages in [0,54]: <b class="bad">${map[I].join(', ')}</b></p>`}
+ else s+='<p class="bad">enter 0 ≤ M ≤ 54</p>';
+ const hl=M!==null&&M<55n?img(M):-1n;
+ s+=`<div>${[...Array(55).keys()].map(m=>{const I=img(BigInt(m));return`<span class="cell ${I===hl?'hl':''} ${map[I].length>1?'co':''}">${m}<br><small>→${I}</small></span>`}).join('')}</div>
+ <p class="mono">55 plaintexts map to only ${Object.keys(map).length} distinct ciphertexts → decryption is ambiguous.<br>gcd(2, φ(55)=40) = ${gcd(2n,40n)} ≠ 1 ⇒ e has no inverse mod φ(n); gcd(e,φ(n))=1 is mandatory.</p>`;
+ $('brk').innerHTML=s;
+}
+$('bq').innerHTML=[1,4,6,49,51,54].map(v=>`<button onclick="$('bm').value=${v};renderBroken()">${v}</button>`).join(' ');
+/* ---------- Tab 4 ---------- */
+let crackRun=0;
+function crack(){
+ const my=++crackRun;banner('e6','');
+ ['cp','cq','cphi','cd','cpt'].forEach(i=>$(i).textContent='—');$('cit').textContent=0;$('cms').textContent=0;$('cbar').style.width='0';
+ const n=parseBig($('cn').value),e=parseBig($('ce').value);
+ if(n===null||e===null||n<4n||n>U64){banner('e6','n and e must be integers with 4 ≤ n < 2^64');return}
+ const big=n>9007199254740991n,nn=Number(n);
+ let lim=0;{let r=BigInt(Math.floor(Math.sqrt(nn)));while(r*r>n)r--;while((r+1n)*(r+1n)<=n)r++;lim=Number(r)}
+ const t0=performance.now();let d=2,it=0;
+ const upd=()=>{$('cit').textContent=it.toLocaleString();$('cms').textContent=(performance.now()-t0).toFixed(1);$('cbar').style.width=Math.min(100,d/lim*100)+'%'};
+ function found(P){
+  upd();$('cbar').style.width='100%';const Pb=BigInt(P),Q=n/Pb;
+  $('cp').textContent=Pb;$('cq').textContent=Q;
+  if(Pb===Q){banner('e6','n = p²: not a product of distinct primes');return}
+  const phi=(Pb-1n)*(Q-1n);$('cphi').textContent=phi;
+  if(!(e>1n&&e<phi)||gcd(e,phi)!==1n){banner('e6','invalid e for recovered φ(n)');return}
+  const dd=modInv(e,phi);$('cd').textContent=dd;
+  try{const k=blockSize(n).k,R=decryptText($('cc').value,n,dd,k);$('cpt').textContent=R.err?R.err:R.text;if(R.err)banner('e6',R.err)}catch(x){banner('e6',x.message)}
+ }
+ function step(){
+  if(my!==crackRun)return;
+  const end=performance.now()+14;
+  while(performance.now()<end){
+   for(let j=0;j<2000;j++){
+    it++;
+    if(big?n%BigInt(d)===0n:nn%d===0){found(d);return}
+    if(++d>lim){upd();banner('e6','no factor found up to √n — n is prime');return}
+   }
+  }
+  upd();requestAnimationFrame(step);
+ }
+ step();
+}
+function drawChart(){
+ const c=$('chart'),r=c.getBoundingClientRect();if(!r.width)return;
+ const dpr=devicePixelRatio||1;c.width=r.width*dpr;c.height=260*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);
+ const W=r.width,x0=80,data=[['20-bit',3.01,'~10³ steps'],['40-bit',6.02,'~10⁶ steps'],['64-bit',9.63,'~4.3×10⁹ steps'],['2048-bit',308.25,'~10³⁰⁸ steps']];
+ g.font='13px ui-monospace,Consolas,monospace';
+ data.forEach((d,i)=>{const y=20+i*52,w=Math.max(3,d[1]/310*(W-x0-150));g.fillStyle=i===3?'#ff5d73':'#34e0b0';g.fillRect(x0,y,w,28);g.fillStyle='#d7e3f7';g.fillText(d[0],8,y+19);g.fillText(d[2],x0+w+8,y+19)});
+ g.fillStyle='#7f8ea8';g.fillText('bar length = log₁₀(trial divisions up to √n)',x0,250);
+}
+addEventListener('resize',drawChart);
+/* ---------- Nav & presets ---------- */
+const names=['1 · Key Studio','2 · Encrypt / Decrypt','3 · Tamper & Avalanche','4 · Key Cracker'];
+$('nav').innerHTML=names.map((n,i)=>`<button onclick="go(${i})" id="nb${i}">${n}</button>`).join('');
+function go(i){names.forEach((_,j)=>{$('t'+j).classList.toggle('show',i===j);$('nb'+j).classList.toggle('on',i===j)});if(i===3)drawChart()}
+function setKeys(p,q,e){$('p').value=p;$('q').value=q;$('e').value=e;T.o=''}
+function preset(n){
+ if(n===1){setKeys(43,59,13);$('msg').value='Stop!';$('tmsg').value='STOP';update();loadDec();go(0)}
+ if(n===2){setKeys(61,53,17);$('numM').value=65;update();go(1);$('num').scrollIntoView({behavior:'smooth'})}
+ if(n===3){$('cn').value='1000036000099';$('ce').value='65537';$('cc').value='0614157364221 0502078796304 0031583460315';go(3)}
+}
+renderBroken();preset(1);
+</script></body></html>

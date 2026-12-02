@@ -89,7 +89,7 @@ int main()
     }
 
     assert(threw);
-    cout << "mod_inverse(2,6) passed" << endl;
+    cout << "mod (2,6) exception test passed" << endl;
 
     // B5
     cout << endl
@@ -124,7 +124,7 @@ int main()
     }
 
     assert(threw);
-    cout << "generate_keys(42,59,13) passed" << endl;
+    cout << "generate_keys(42,59,13) exception test passed" << endl;
 
     threw = false;
 
@@ -138,7 +138,7 @@ int main()
     }
 
     assert(threw);
-    cout << "generate_keys(43,43,13) passed" << endl;
+    cout << "generate_keys(43,43,13) exception test passed" << endl;
 
     threw = false;
 
@@ -152,7 +152,7 @@ int main()
     }
 
     assert(threw);
-    cout << "generate_keys(43,59,2) passed" << endl;
+    cout << "generate_keys(43,59,2) exception test passed" << endl;
 
     // B7
     cout << endl

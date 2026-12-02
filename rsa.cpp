@@ -9,11 +9,12 @@ using namespace std;
 // B0
 uint64 mul_mod(uint64 a, uint64 b, uint64 m)
 {
-    // added this line to prevent mod by 0
+    
     if (m == 0)
     {
         throw invalid_argument("modulus must be positive");
     }
+
     a = a % m;
     b = b % m;
 
@@ -72,7 +73,7 @@ uint64 gcd(uint64 a, uint64 b)
 }
 
 // B3
-long long extended_gcd(long long a, long long b, long long &s, long long &t)
+long long extended_gcd(long long a, long long b, long long& s, long long& t)
 {
     vector<long long> quotients;
     long long r0 = a;
@@ -145,7 +146,7 @@ bool is_prime(uint64 n)
 }
 // B6
 void generate_keys(uint64 p, uint64 q, uint64 e,
-                   uint64 &n, uint64 &d)
+    uint64& n, uint64& d)
 {
     if (!is_prime(p) || !is_prime(q))
     {
@@ -217,13 +218,13 @@ int block_size(uint64 n)
 
     return k;
 }
-string encrypt_text(const string &text, uint64 n, uint64 e)
+string encrypt_text(const string& text, uint64 n, uint64 e)
 {
     int k = block_size(n);
 
     string clean = "";
 
-    for (size_t i = 0; i < text.length(); i++)
+    for (int i = 0; i < text.length(); i++)
     {
         if (isalpha((unsigned char)text[i]))
         {
@@ -231,21 +232,21 @@ string encrypt_text(const string &text, uint64 n, uint64 e)
         }
     }
 
-    while (clean.length() % (size_t)k != 0)
+    while (clean.length() % k != 0)
     {
         clean = clean + 'X';
     }
 
     string result = "";
-    size_t digits = to_string(n).length();
+    int digits = to_string(n).length();
 
-    for (size_t i = 0; i < clean.length(); i = i + (size_t)k)
+    for ( int i = 0; i < clean.length(); i = i + k)
     {
         uint64 M = 0;
 
         for (int j = 0; j < k; j++)
         {
-            M = M * 100 + (uint64)(clean[i + (size_t)j] - 'A');
+            M = M * 100 + (uint64)(clean[i + j] - 'A');
         }
 
         uint64 C = encrypt(M, n, e);
@@ -268,7 +269,7 @@ string encrypt_text(const string &text, uint64 n, uint64 e)
     return result;
 }
 
-string decrypt_text(const string &blocks, uint64 n, uint64 d)
+string decrypt_text(const string& blocks, uint64 n, uint64 d)
 {
     int k = block_size(n);
 
@@ -281,7 +282,7 @@ string decrypt_text(const string &blocks, uint64 n, uint64 d)
     uint64 num = 0;
     bool hasDigits = false;
 
-    for (size_t i = 0; i <= blocks.length(); i++)
+    for (int i = 0; i <= blocks.length(); i++)
     {
         if (i == blocks.length() || blocks[i] == ' ')
         {

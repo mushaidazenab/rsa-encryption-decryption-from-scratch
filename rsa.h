@@ -18,7 +18,7 @@ uint64 gcd(uint64 a, uint64 b);
 
 // B3
 long long extended_gcd(long long a, long long b,
-    long long& s, long long& t); // B3
+    long long& s, long long& t); 
 
 // B4
 uint64 mod_inverse(uint64 a, uint64 m);

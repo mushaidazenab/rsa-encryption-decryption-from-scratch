@@ -9,7 +9,7 @@ using namespace std;
 // B0
 uint64 mul_mod(uint64 a, uint64 b, uint64 m)
 {
-    
+
     if (m == 0)
     {
         throw invalid_argument("modulus must be positive");
@@ -73,7 +73,7 @@ uint64 gcd(uint64 a, uint64 b)
 }
 
 // B3
-long long extended_gcd(long long a, long long b, long long& s, long long& t)
+long long extended_gcd(long long a, long long b, long long &s, long long &t)
 {
     vector<long long> quotients;
     long long r0 = a;
@@ -86,14 +86,18 @@ long long extended_gcd(long long a, long long b, long long& s, long long& t)
         r0 = r1;
         r1 = nextR;
     }
+    // when r1 reaches zero, r0 holds gcd
 
     long long x = 1;
     long long y = 0;
+    // current remainder = 1*r_prev + 0*r_curr
+    //=> x = 1, y = 0 => (1, 0)
 
     for (size_t i = quotients.size(); i > 0; i--)
     {
         long long q = quotients[i - 1];
         long long nextX = y;
+        // r_next = r_prev - q*r_curr
         long long nextY = x - q * y;
         x = nextX;
         y = nextY;
@@ -146,7 +150,7 @@ bool is_prime(uint64 n)
 }
 // B6
 void generate_keys(uint64 p, uint64 q, uint64 e,
-    uint64& n, uint64& d)
+                   uint64 &n, uint64 &d)
 {
     if (!is_prime(p) || !is_prime(q))
     {
@@ -174,12 +178,12 @@ void generate_keys(uint64 p, uint64 q, uint64 e,
 // B7
 uint64 encrypt(uint64 M, uint64 n, uint64 e)
 {
-    if (M >= n)
+    if (M >= n) // M must be less than n for rsa to work
     {
         throw invalid_argument("message block out of range");
     }
 
-    return mod_exp(M, e, n);
+    return mod_exp(M, e, n); // returns M^emod n
 }
 
 uint64 decrypt(uint64 C, uint64 n, uint64 d)
@@ -189,25 +193,27 @@ uint64 decrypt(uint64 C, uint64 n, uint64 d)
         throw invalid_argument("ciphertext block out of range");
     }
 
-    return mod_exp(C, d, n);
+    return mod_exp(C, d, n); // returns C^d mod n
 }
 
 // B8
+// basically checks how many characters long a word can be without exceeding n
+// since M < n always
 int block_size(uint64 n)
 {
-    if (25 >= n)
+    if (25 >= n) // even z wont fit -- upper limit is Z since Z has the largest code
     {
         throw invalid_argument("n is too small");
     }
 
-    uint64 z = 25;
+    uint64 z = 25; // biggest one letter number possible
     int k = 1;
 
-    while (k < 9)
+    while (k < 9) // k can be atmost 9 to stay within 64 bit range
     {
-        uint64 next = z * 100 + 25;
+        uint64 next = z * 100 + 25; // adds another 25 onto the end
 
-        if (next >= n)
+        if (next >= n) // next = M if M exceeds n, stop
         {
             break;
         }
@@ -216,11 +222,11 @@ int block_size(uint64 n)
         k++;
     }
 
-    return k;
+    return k; // returns how many characters we can safely append without 64 bit overflow
 }
-string encrypt_text(const string& text, uint64 n, uint64 e)
+string encrypt_text(const string &text, uint64 n, uint64 e)
 {
-    int k = block_size(n);
+    int k = block_size(n); // how many letters can safely fit in one block
 
     string clean = "";
 
@@ -232,6 +238,8 @@ string encrypt_text(const string& text, uint64 n, uint64 e)
         }
     }
 
+    // each block needs exactly k letters
+    //  if cleaned text ! a multiple of k then append X till it is
     while (clean.length() % k != 0)
     {
         clean = clean + 'X';
@@ -240,24 +248,29 @@ string encrypt_text(const string& text, uint64 n, uint64 e)
     string result = "";
     int digits = to_string(n).length();
 
-    for ( int i = 0; i < clean.length(); i = i + k)
+    // pack k letters into one number M
+    for (int i = 0; i < clean.length(); i = i + k)
     {
         uint64 M = 0;
 
         for (int j = 0; j < k; j++)
         {
+            // convert each letter into 00-25
             M = M * 100 + (uint64)(clean[i + j] - 'A');
         }
 
+        // encrypt that number
         uint64 C = encrypt(M, n, e);
 
         string block = to_string(C);
 
+        // zero pad so every block has same width
         while (block.length() < digits)
         {
             block = '0' + block;
         }
 
+        // add spaces bw blocks
         if (result != "")
         {
             result = result + ' ';
@@ -269,9 +282,9 @@ string encrypt_text(const string& text, uint64 n, uint64 e)
     return result;
 }
 
-string decrypt_text(const string& blocks, uint64 n, uint64 d)
+string decrypt_text(const string &blocks, uint64 n, uint64 d)
 {
-    int k = block_size(n);
+    int k = block_size(n); // how many letters each decrypted block represents
 
     if (blocks.empty())
     {
